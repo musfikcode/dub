@@ -112,11 +112,18 @@ export const PATCH = withWorkspace(
                 height: 128,
               },
             })
-            .then(() => {
+            .then(async () => {
               if (oldCustomerAvatar && isStored(oldCustomerAvatar)) {
-                storage.delete({
-                  key: oldCustomerAvatar.replace(`${R2_URL}/`, ""),
-                });
+                await storage
+                  .delete({
+                    key: oldCustomerAvatar.replace(`${R2_URL}/`, ""),
+                  })
+                  .catch((error) => {
+                    console.error(
+                      "Error deleting old customer avatar from R2",
+                      error,
+                    );
+                  });
               }
             })
             .catch(async (error) => {
@@ -179,7 +186,13 @@ export const DELETE = withWorkspace(
     });
 
     if (customer.avatar && isStored(customer.avatar)) {
-      storage.delete({ key: customer.avatar.replace(`${R2_URL}/`, "") });
+      waitUntil(
+        storage
+          .delete({ key: customer.avatar.replace(`${R2_URL}/`, "") })
+          .catch((error) => {
+            console.error("Error deleting customer avatar from R2", error);
+          }),
+      );
     }
 
     return NextResponse.json({
